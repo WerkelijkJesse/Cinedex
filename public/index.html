@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CINEDEX — film collectie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="brand" onclick="go('home')">CINE<span>DEX</span></div>
+  <nav class="nav" id="nav">
+    <button data-view="home" class="active" onclick="go('home')">Home</button>
+    <button data-view="collection" onclick="go('collection')">Collectie</button>
+    <button data-view="wishlistview" onclick="go('wishlistview')">Wishlist</button>
+    <button data-view="watchlists" onclick="go('watchlists')">Watchlists</button>
+    <button data-view="stats" onclick="go('stats')">Stats</button>
+  </nav>
+  <div class="top-actions">
+    <button class="icon-btn auth-btn" id="authBtn" onclick="openLoginOverlay()" aria-label="Inloggen" title="Inloggen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+    </button>
+    <button class="icon-btn" onclick="openBarcode()" aria-label="Scan barcode" title="Barcode scannen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8v8M11 8v8M15 8v4M19 8v8"/></svg>
+    </button>
+    <button class="icon-btn" onclick="openSearch()" aria-label="Zoek en voeg toe" title="Zoeken (Ctrl+K)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </button>
+    <button class="icon-btn" onclick="openSettings()" aria-label="Instellingen" title="Instellingen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<section id="view-home" class="view" style="padding-top:0">
+  <div class="billboard" id="billboard">
+    <div class="billboard-bg" id="bbBg"></div>
+    <div class="billboard-grad"></div>
+    <div class="bb-inner" id="bbInner"></div>
+  </div>
+  <div class="rows" id="homeRows"></div>
+</section>
+
+<section id="view-collection" class="view hidden">
+  <div class="hero-strip"><h1>Collectie</h1><p>Al je films — filter op label, status of zoek op titel.</p></div>
+  <div class="toolbar" id="colToolbar"></div>
+  <div class="grid" id="colGrid"></div>
+</section>
+
+<section id="view-wishlistview" class="view hidden">
+  <div class="hero-strip"><h1>Wishlist</h1><p>Films die je nog wilt aanschaffen.</p></div>
+  <div id="wlViewContent"></div>
+</section>
+
+<section id="view-watchlists" class="view hidden">
+  <div class="hero-strip"><h1>Watchlists</h1><p>Je persoonlijke filmlijsten.</p></div>
+  <div id="wlContent"></div>
+</section>
+
+<section id="view-stats" class="view hidden">
+  <div class="stats-wrap" id="statsWrap"></div>
+</section>
+
+<div class="overlay" id="searchOverlay" onclick="if(event.target===this)closeOverlay(this)">
+  <div class="sheet sheet-sm" style="position:relative">
+    <button class="close-x" onclick="closeOverlay(searchOverlay)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="search-head">
+      <div class="search-in">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" id="searchInput" placeholder="Zoek een film op TMDB..." autocomplete="off">
+      </div>
+    </div>
+    <div class="search-results" id="searchResults">
+      <div class="search-hint">Begin te typen om films te zoeken</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="detailOverlay" onclick="if(event.target===this)closeOverlay(this)">
+  <div class="sheet" style="position:relative" id="detailSheet"></div>
+</div>
+
+<div class="overlay" id="settingsOverlay" onclick="if(event.target===this)closeOverlay(this)">
+  <div class="sheet sheet-sm" style="position:relative" id="settingsSheet"></div>
+</div>
+
+<div class="overlay" id="importOverlay" onclick="if(event.target===this)closeOverlay(this)">
+  <div class="sheet sheet-sm" style="position:relative" id="importSheet"></div>
+</div>
+
+<div class="overlay" id="barcodeOverlay" onclick="if(event.target===this)closeBarcode()">
+  <div class="sheet sheet-sm" style="position:relative">
+    <button class="close-x" onclick="closeBarcode()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h2 style="margin-bottom:16px">Barcode scannen</h2>
+    <div id="barcodeStatus" style="text-align:center;color:var(--muted);padding:20px">Camera wordt gestart...</div>
+    <video id="barcodeVideo" autoplay playsinline style="width:100%;border-radius:8px;display:none"></video>
+    <div id="barcodeResult" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<div class="overlay" id="loginOverlay" onclick="if(event.target===this)closeOverlay(this)">
+  <div class="sheet sheet-sm" style="position:relative;max-width:380px">
+    <button class="close-x" onclick="closeOverlay(loginOverlay)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div id="loginContent"></div>
+  </div>
+</div>
+
+<nav class="mobile-bar" id="mobileBar">
+  <button data-view="home" class="mb-btn active" onclick="go('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Home</span>
+  </button>
+  <button data-view="collection" class="mb-btn" onclick="go('collection')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    <span>Collectie</span>
+  </button>
+  <button data-view="wishlistview" class="mb-btn" onclick="go('wishlistview')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    <span>Wishlist</span>
+  </button>
+  <button data-view="watchlists" class="mb-btn" onclick="go('watchlists')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><path d="M8 21h8M12 17v4"/></svg>
+    <span>Watchlists</span>
+  </button>
+  <button data-view="stats" class="mb-btn" onclick="go('stats')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+    <span>Stats</span>
+  </button>
+</nav>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="/js/api.js"></script>
+<script src="/js/helpers.js"></script>
+<script src="/js/detail.js"></script>
+<script src="/js/search.js"></script>
+<script src="/js/settings.js"></script>
+<script src="/js/views.js"></script>
+<script src="/js/barcode.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Migrate</title></head>
+<body style="background:#0b0b0f;color:#f5f5f7;font-family:sans-serif;padding:40px">
+<h1>Migratie van localStorage naar server</h1>
+<p id="status">Laden...</p>
+<script>
+var LS_KEY = "cinedex_collection_v1";
+var raw = localStorage.getItem(LS_KEY);
+if (!raw) {
+  document.getElementById("status").textContent = "Geen data gevonden in localStorage.";
+} else {
+  var data = JSON.parse(raw);
+  var count = Object.keys(data.library || {}).length;
+  document.getElementById("status").textContent = "Gevonden: " + count + " films. Migreren...";
+  fetch("/api/state", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  }).then(function(r) { return r.json(); }).then(function() {
+    document.getElementById("status").innerHTML = "<strong style='color:#46d369'>Klaar!</strong> " + count + " films gemigreerd naar server. <a href='/' style='color:#ff2a36'>Ga naar CINEDEX</a>";
+  }).catch(function(e) {
+    document.getElementById("status").textContent = "Fout: " + e;
+  });
+}
+</script>
+</body>
+</html>
