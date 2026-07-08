@@ -16,6 +16,8 @@ function fmtRuntime(min) {
   return h > 0 ? h + "u" + (m > 0 ? (m < 10 ? "0" + m : m) + "m" : "") : m + "m";
 }
 
+function isReadonly() { return document.body.classList.contains("readonly"); }
+
 function all() { return Object.keys(state.library).map(function (k) { return state.library[k]; }); }
 function owned() { return all().filter(function (i) { return i.status === "owned"; }); }
 function wishlist() { return all().filter(function (i) { return i.status === "wishlist"; }); }
@@ -68,6 +70,7 @@ function initRowArrows() {
 
     var dragging = false, startX = 0, scrollStart = 0, moved = false;
     sc.addEventListener("mousedown", function (e) {
+      if (e.target.closest && e.target.closest('.card[draggable="true"]')) return;
       dragging = true; moved = false;
       startX = e.pageX; scrollStart = sc.scrollLeft;
       sc.style.cursor = "grabbing";
@@ -92,7 +95,7 @@ function initRowArrows() {
   });
 }
 
-function cardHTML(it) {
+function cardHTML(it, draggable) {
   var labelsHtml = "";
   if (it.labels && it.labels.length) {
     labelsHtml = '<div class="card-labels">';
@@ -109,24 +112,163 @@ function cardHTML(it) {
     ? '<img src="' + poster(it.poster, "w300") + '" alt="' + esc(it.title) + '" loading="lazy">'
     : '<div class="card-noposter"><div class="np-title">' + esc(it.title) + '</div><div class="np-year">' + esc(it.year) + '</div></div>';
 
-  return '<div class="card" onclick="openDetail(\'' + esc(it.uid) + '\')">'
+  return '<div class="card' + (draggable ? ' card-drag' : '') + '" onclick="openDetail(\'' + esc(it.uid) + '\')"' + (draggable ? ' draggable="true" data-uid="' + esc(it.uid) + '"' : '') + '>'
     + '<div class="card-poster">' + img + labelsHtml + badge + '</div>'
     + '<div class="card-foot"><div class="cf-title">' + esc(it.title) + '</div>' + miniStars(it.myRating) + '</div></div>';
 }
 
-function buildRow(title, items, countLabel, labelId, onclick) {
+function buildRow(title, items, countLabel, labelId, onclick, opts) {
+  opts = opts || {};
   if (!items.length) return "";
   var countHtml;
   if (onclick) {
-    countHtml = '<a class="count count-link" href="#" onclick="' + onclick + ';return false">' + esc(countLabel || items.length + "") + '</a>';
+    countHtml = '<a class="count count-link" href="#" onclick="' + onclick + 'return false">' + esc(countLabel || items.length + "") + '</a>';
   } else if (labelId && items.length > 0) {
     countHtml = '<a class="count count-link" href="#" onclick="showLabelInCollection(\'' + esc(labelId) + '\');return false">' + esc(countLabel || items.length + "") + '</a>';
   } else {
     countHtml = '<span class="count">' + esc(countLabel || items.length + "") + '</span>';
   }
-  var h = '<div class="row"><div class="row-head"><h2>' + esc(title) + '</h2>' + countHtml + '</div>';
-  h += '<div class="row-body"><div class="row-scroll">';
-  items.forEach(function (it) { h += cardHTML(it); });
+  var h = '<div class="row"><div class="row-head"><h2>' + esc(title) + '</h2>' + countHtml + (opts.sortHtml || "") + '</div>';
+  h += '<div class="row-body"><div class="row-scroll"' + (opts.dragScope ? ' data-drag-scope="' + esc(opts.dragScope) + '"' : '') + '>';
+  items.forEach(function (it) { h += cardHTML(it, !!opts.dragScope); });
   h += '</div><button class="row-arrow left">' + arrowSvgL + '</button><button class="row-arrow right">' + arrowSvgR + '</button></div></div>';
   return h;
+}
+
+/* Sorting within labels / watchlists */
+var SORT_OPTIONS = [
+  ["custom", "Handmatig"],
+  ["title", "A-Z"],
+  ["title-desc", "Z-A"],
+  ["year-desc", "Jaar (nieuw)"],
+  ["year", "Jaar (oud)"],
+  ["rating", "Rating (hoog)"],
+  ["added", "Recent toegevoegd"]
+];
+
+function sortItems(items, mode, orderArr) {
+  var arr = items.slice();
+  var ig = state.settings.ignoreArticles;
+  switch (mode) {
+    case "title":
+      arr.sort(function (a, b) { return sortKey(a.title, ig) < sortKey(b.title, ig) ? -1 : 1; });
+      break;
+    case "title-desc":
+      arr.sort(function (a, b) { return sortKey(a.title, ig) > sortKey(b.title, ig) ? -1 : 1; });
+      break;
+    case "year-desc":
+      arr.sort(function (a, b) { return (b.year || 0) - (a.year || 0); });
+      break;
+    case "year":
+      arr.sort(function (a, b) { return (a.year || 9999) - (b.year || 9999); });
+      break;
+    case "rating":
+      arr.sort(function (a, b) { return (b.myRating || 0) - (a.myRating || 0); });
+      break;
+    case "added":
+      arr.sort(function (a, b) { return (b.addedAt || "") > (a.addedAt || "") ? 1 : -1; });
+      break;
+    case "custom":
+    default:
+      if (orderArr && orderArr.length) {
+        var idx = {};
+        orderArr.forEach(function (u, i) { idx[u] = i; });
+        arr.sort(function (a, b) {
+          var ia = idx.hasOwnProperty(a.uid) ? idx[a.uid] : Infinity;
+          var ib = idx.hasOwnProperty(b.uid) ? idx[b.uid] : Infinity;
+          return ia - ib;
+        });
+      }
+      break;
+  }
+  return arr;
+}
+
+function sortSelectHtml(kind, id, current) {
+  var val = current || "custom";
+  var h = '<select class="col-select" style="margin-left:auto;min-width:150px;padding:6px 10px;font-size:12.5px" onclick="event.stopPropagation()" onchange="setSectionSort(\'' + kind + '\',\'' + esc(id) + '\',this.value)">';
+  SORT_OPTIONS.forEach(function (opt) {
+    h += '<option value="' + opt[0] + '"' + (val === opt[0] ? " selected" : "") + '>' + opt[1] + '</option>';
+  });
+  h += '</select>';
+  return h;
+}
+
+function setSectionSort(kind, id, value) {
+  if (kind === "label") {
+    var lb = state.labels.find(function (l) { return l.id === id; });
+    if (lb) { lb.sort = value; saveLabels(); }
+  } else if (kind === "watchlist") {
+    var wl = (state.watchlists || []).find(function (w) { return w.id === id; });
+    if (wl) { wl.sort = value; saveWatchlists(); }
+  }
+  render();
+}
+
+/* Drag-to-reorder within a label row or watchlist section */
+var _dragUid = null, _dragScope = null;
+
+function dragTargetEl(container, x, y) {
+  var cards = Array.prototype.slice.call(container.querySelectorAll(".card:not(.dragging-card)"));
+  var closest = null, closestDist = Infinity;
+  cards.forEach(function (child) {
+    var box = child.getBoundingClientRect();
+    var cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+    var dist = Math.hypot(x - cx, y - cy);
+    if (dist < closestDist) { closestDist = dist; closest = { el: child, cx: cx }; }
+  });
+  if (!closest) return null;
+  return x < closest.cx ? closest.el : closest.el.nextSibling;
+}
+
+function commitDragOrder(scope) {
+  var order = Array.prototype.slice.call(scope.querySelectorAll(".card[data-uid]")).map(function (c) { return c.dataset.uid; });
+  var parts = scope.dataset.dragScope.split(":");
+  var type = parts[0], id = parts.slice(1).join(":");
+  if (type === "label") {
+    var lb = state.labels.find(function (l) { return l.id === id; });
+    if (lb) { lb.order = order; lb.sort = "custom"; saveLabels(); }
+  } else if (type === "watchlist") {
+    var wl = (state.watchlists || []).find(function (w) { return w.id === id; });
+    if (wl) { wl.films = order; wl.sort = "custom"; saveWatchlists(); }
+  }
+}
+
+function initDragReorder() {
+  document.querySelectorAll("[data-drag-scope]").forEach(function (scope) {
+    if (scope._dragInit) return;
+    scope._dragInit = true;
+
+    scope.addEventListener("dragstart", function (e) {
+      var card = e.target.closest && e.target.closest('.card[draggable="true"]');
+      if (!card) return;
+      _dragUid = card.dataset.uid;
+      _dragScope = scope.dataset.dragScope;
+      card.classList.add("dragging-card");
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", _dragUid); } catch (err) {}
+    });
+
+    scope.addEventListener("dragend", function () {
+      var card = scope.querySelector(".dragging-card");
+      if (card) card.classList.remove("dragging-card");
+      _dragUid = null; _dragScope = null;
+    });
+
+    scope.addEventListener("dragover", function (e) {
+      if (!_dragScope || scope.dataset.dragScope !== _dragScope) return;
+      e.preventDefault();
+      var dragging = scope.querySelector(".dragging-card");
+      if (!dragging) return;
+      var afterEl = dragTargetEl(scope, e.clientX, e.clientY);
+      if (afterEl == null) scope.appendChild(dragging);
+      else if (afterEl !== dragging) scope.insertBefore(dragging, afterEl);
+    });
+
+    scope.addEventListener("drop", function (e) {
+      if (!_dragScope || scope.dataset.dragScope !== _dragScope) return;
+      e.preventDefault();
+      commitDragOrder(scope);
+    });
+  });
 }

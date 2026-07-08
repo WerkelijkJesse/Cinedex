@@ -7,22 +7,26 @@
     {
       "id": "lbl_10",
       "name": "Disney",
-      "color": "#4a9eff"
+      "color": "#4a9eff",
+      "sort": "year"
     },
     {
       "id": "lbl_11",
       "name": "MCU",
-      "color": "#4a9eff"
+      "color": "#4a9eff",
+      "sort": "year"
     },
     {
       "id": "lbl_12",
       "name": "Blu-ray",
-      "color": "#4a9eff"
+      "color": "#4a9eff",
+      "sort": "title"
     },
     {
       "id": "lbl_13",
       "name": "4K",
-      "color": "#4a9eff"
+      "color": "#4a9eff",
+      "sort": "title"
     },
     {
       "id": "lbl_15",
@@ -38393,11 +38397,12 @@
       "name": "Blumhouse",
       "color": "#46d369",
       "films": [
-        "m:406563",
-        "m:280092",
+        "m:49018",
         "m:91586",
-        "m:49018"
-      ]
+        "m:280092",
+        "m:406563"
+      ],
+      "sort": "custom"
     }
   ],
   "nextLabelId": 16,

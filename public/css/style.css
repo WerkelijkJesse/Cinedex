@@ -306,6 +306,11 @@ textarea.notes:focus{border-color:var(--line-2);outline:none}
 .row-scroll:active{cursor:grabbing}
 .row-scroll.dragging *{pointer-events:none}
 
+/* Card reorder drag */
+.card-drag{cursor:grab}
+.card-drag:active{cursor:grabbing}
+.dragging-card{opacity:.35}
+
 /* Watchlist page */
 .wl-section{margin-bottom:8px}
 .wl-header{display:flex;align-items:center;gap:12px;padding:20px 0 14px}

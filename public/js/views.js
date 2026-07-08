@@ -143,7 +143,12 @@ function renderHome() {
   // Label-based rows for owned films
   state.labels.forEach(function (lb) {
     var items = ownedList.filter(function (it) { return it.labels && it.labels.indexOf(lb.id) !== -1; });
-    if (items.length) rows += buildRow(lb.name, items, items.length + " films", lb.id);
+    if (!items.length) return;
+    items = sortItems(items, lb.sort || "custom", lb.order);
+    rows += buildRow(lb.name, items, items.length + " films", lb.id, null, isReadonly() ? {} : {
+      dragScope: "label:" + lb.id,
+      sortHtml: sortSelectHtml("label", lb.id, lb.sort)
+    });
   });
 
   // Top rated
@@ -155,7 +160,9 @@ function renderHome() {
   (state.watchlists || []).forEach(function (wl) {
     if (!wl.films || !wl.films.length) return;
     var items = wl.films.map(function (uid) { return state.library[uid]; }).filter(Boolean);
-    if (items.length) rows += buildRow(wl.name, items, items.length + " films");
+    if (!items.length) return;
+    items = sortItems(items, wl.sort || "custom", wl.films);
+    rows += buildRow(wl.name, items, items.length + " films");
   });
 
   // Wishlist
@@ -173,6 +180,7 @@ function renderHome() {
 
   document.getElementById("homeRows").innerHTML = rows;
   setTimeout(initRowArrows, 50);
+  setTimeout(initDragReorder, 50);
 }
 
 /* COLLECTION */
@@ -354,15 +362,18 @@ function renderWatchlists() {
   var h = '<div style="padding:0 var(--gutter)">';
   wls.forEach(function (wl) {
     var films = (wl.films || []).map(function (uid) { return state.library[uid]; }).filter(Boolean);
+    films = sortItems(films, wl.sort || "custom", wl.films);
+    var ro = isReadonly();
     h += '<div class="wl-section">'
       + '<div class="wl-header">'
       + '<div class="wl-dot" style="background:' + wl.color + '"></div>'
       + '<h2>' + esc(wl.name) + '</h2>'
       + '<span class="count">' + films.length + ' films</span>'
+      + (ro ? "" : sortSelectHtml("watchlist", wl.id, wl.sort))
       + '</div>';
     if (films.length) {
-      h += '<div class="grid" style="padding:0 0 32px">';
-      films.forEach(function (f) { h += cardHTML(f); });
+      h += '<div class="grid"' + (ro ? "" : ' data-drag-scope="watchlist:' + esc(wl.id) + '"') + ' style="padding:0 0 32px">';
+      films.forEach(function (f) { h += cardHTML(f, !ro); });
       h += '</div>';
     } else {
       h += '<div style="color:var(--muted);padding:16px 0 32px;font-size:14px">Nog geen films in deze watchlist. Voeg films toe via de filmdetails.</div>';
@@ -371,6 +382,7 @@ function renderWatchlists() {
   });
   h += '</div>';
   wrap.innerHTML = h;
+  setTimeout(initDragReorder, 50);
 }
 
 /* STATS */
