@@ -18,6 +18,24 @@ function openSettings() {
       + '</div>';
   });
 
+  var homeItems = homeRowOrder();
+  var homeOrderRows = "";
+  homeItems.forEach(function (item, i) {
+    var isFirst = i === 0, isLast = i === homeItems.length - 1;
+    var typeLabel = item.type === "label" ? "Label" : "Watchlist";
+    homeOrderRows += '<div class="lm-row' + (item.type === "label" && item.ref.hidden ? " lm-row-hidden" : "") + '">'
+      + '<div class="lm-order-btns">'
+      + '<button class="lm-arrow"' + (isFirst ? " disabled" : "") + ' onclick="moveHomeRow(\'' + item.type + '\',\'' + esc(item.id) + '\',-1)" title="Naar boven">&#9650;</button>'
+      + '<button class="lm-arrow"' + (isLast ? " disabled" : "") + ' onclick="moveHomeRow(\'' + item.type + '\',\'' + esc(item.id) + '\',1)" title="Naar onder">&#9660;</button>'
+      + '</div>'
+      + '<span class="lm-swatch" style="background:' + esc(item.ref.color) + '"></span>'
+      + '<span class="lm-name">' + esc(item.ref.name) + '<span class="lm-type">' + typeLabel + '</span></span>'
+      + (item.type === "label"
+        ? '<label class="lm-toggle"><input type="checkbox" ' + (item.ref.hidden ? "" : "checked") + ' onchange="toggleLabelHome(\'' + esc(item.id) + '\')"> Toon op homepage</label>'
+        : "")
+      + '</div>';
+  });
+
   s.innerHTML = '<button class="close-x" onclick="closeOverlay(settingsOverlay)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
     + '<div class="set-body">'
     + '<h2>Instellingen</h2><p class="sub">Configureer je CINEDEX.</p>'
@@ -26,6 +44,9 @@ function openSettings() {
     + '<div class="key-row"><input type="text" id="tmdbKeyInput" value="' + esc(state.settings.tmdbKey) + '" placeholder="Plak je API key...">'
     + '<button class="btn btn-primary btn-sm" onclick="saveKey()">Opslaan</button></div>'
     + '<div class="key-status" id="keyStatus"></div></div>'
+    + '<div class="set-group"><h4>Homepage volgorde</h4>'
+    + '<p class="g-desc">Bepaal de volgorde van labels en watchlists op de homepage, en welke labels zichtbaar zijn.</p>'
+    + '<div class="label-manager"><div class="lm-list">' + (homeOrderRows || '<p class="g-desc">Nog geen labels of watchlists om te ordenen.</p>') + '</div></div></div>'
     + '<div class="set-group"><h4>Labels beheren</h4>'
     + '<p class="g-desc">Maak labels om je collectie te organiseren.</p>'
     + '<div class="label-manager"><div class="lm-list">' + labelRows + '</div>'
@@ -70,7 +91,7 @@ function addLabel() {
   if (!name) { toast("Vul een naam in", "err"); return; }
   if (state.labels.some(function (l) { return l.name.toLowerCase() === name.toLowerCase(); })) { toast("Label bestaat al", "err"); return; }
   var id = "lbl_" + (state.nextLabelId++);
-  state.labels.push({ id: id, name: name, color: color });
+  state.labels.push({ id: id, name: name, color: color, homeOrder: nextHomeOrder() });
   saveLabels();
   openSettings();
   render();
@@ -103,7 +124,7 @@ function addWatchlist() {
   if (!state.watchlists) state.watchlists = [];
   if (state.watchlists.some(function (w) { return w.name.toLowerCase() === name.toLowerCase(); })) { toast("Watchlist bestaat al", "err"); return; }
   var id = "wl_" + Date.now();
-  state.watchlists.push({ id: id, name: name, color: color, films: [] });
+  state.watchlists.push({ id: id, name: name, color: color, films: [], homeOrder: nextHomeOrder() });
   saveWatchlists();
   openSettings();
   render();

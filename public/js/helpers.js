@@ -135,6 +135,55 @@ function buildRow(title, items, countLabel, labelId, onclick, opts) {
   return h;
 }
 
+/* Homepage row order (merged labels + watchlists) */
+function homeRowOrder() {
+  var items = [];
+  state.labels.forEach(function (lb, i) {
+    items.push({ type: "label", id: lb.id, ref: lb, order: (typeof lb.homeOrder === "number" ? lb.homeOrder : i) });
+  });
+  (state.watchlists || []).forEach(function (wl, i) {
+    items.push({ type: "watchlist", id: wl.id, ref: wl, order: (typeof wl.homeOrder === "number" ? wl.homeOrder : 1000 + i) });
+  });
+  items.sort(function (a, b) { return a.order - b.order; });
+  return items;
+}
+
+function nextHomeOrder() {
+  var items = homeRowOrder();
+  var max = -1;
+  items.forEach(function (it) { if (it.order > max) max = it.order; });
+  return max + 1;
+}
+
+function normalizeHomeRowOrder() {
+  var items = homeRowOrder();
+  items.forEach(function (it, i) { it.ref.homeOrder = i; });
+  return items;
+}
+
+function moveHomeRow(type, id, dir) {
+  var items = normalizeHomeRowOrder();
+  var idx = items.findIndex(function (it) { return it.type === type && it.id === id; });
+  var swapWith = idx + dir;
+  if (idx === -1 || swapWith < 0 || swapWith >= items.length) return;
+  var tmp = items[idx].ref.homeOrder;
+  items[idx].ref.homeOrder = items[swapWith].ref.homeOrder;
+  items[swapWith].ref.homeOrder = tmp;
+  saveLabels();
+  saveWatchlists();
+  openSettings();
+  render();
+}
+
+function toggleLabelHome(id) {
+  var lb = state.labels.find(function (l) { return l.id === id; });
+  if (!lb) return;
+  lb.hidden = !lb.hidden;
+  saveLabels();
+  openSettings();
+  render();
+}
+
 /* Sorting within labels / watchlists */
 var SORT_OPTIONS = [
   ["custom", "Handmatig"],

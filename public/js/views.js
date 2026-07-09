@@ -140,30 +140,37 @@ function renderHome() {
 
   var rows = "";
 
-  // Label-based rows for owned films
-  state.labels.forEach(function (lb) {
-    var items = ownedList.filter(function (it) { return it.labels && it.labels.indexOf(lb.id) !== -1; });
-    if (!items.length) return;
-    items = sortItems(items, lb.sort || "custom", lb.order);
-    rows += buildRow(lb.name, items, items.length + " films", lb.id, null, isReadonly() ? {} : {
-      dragScope: "label:" + lb.id,
-      sortHtml: sortSelectHtml("label", lb.id, lb.sort)
-    });
+  // Label & watchlist rows, in user-defined homepage order
+  homeRowOrder().forEach(function (row) {
+    let items;
+	  if (row.type === "label") {
+      var lb = row.ref;
+      if (lb.hidden) return;
+		  items = ownedList.filter(function (it) {
+			  return it.labels && it.labels.indexOf(lb.id) !== -1;
+		  });
+		  if (!items.length) return;
+      items = sortItems(items, lb.sort || "custom", lb.order);
+      rows += buildRow(lb.name, items, items.length + " films", lb.id, null, isReadonly() ? {} : {
+        dragScope: "label:" + lb.id,
+        sortHtml: sortSelectHtml("label", lb.id, lb.sort)
+      });
+    } else if (row.type === "watchlist") {
+		  const wl = row.ref;
+		  if (!wl.films || !wl.films.length) return;
+		  items = wl.films.map(function (uid) {
+			  return state.library[uid];
+		  }).filter(Boolean);
+		  if (!items.length) return;
+      items = sortItems(items, wl.sort || "custom", wl.films);
+      rows += buildRow(wl.name, items, items.length + " films");
+    }
   });
 
   // Top rated
   var topRated = ownedList.filter(function (f) { return f.myRating >= 4; })
     .sort(function (a, b) { return b.myRating - a.myRating; });
   if (topRated.length) rows += buildRow("Topfilms", topRated, topRated.length + " films met 4+ sterren", null, "showTopFilms()");
-
-  // Watchlist rows
-  (state.watchlists || []).forEach(function (wl) {
-    if (!wl.films || !wl.films.length) return;
-    var items = wl.films.map(function (uid) { return state.library[uid]; }).filter(Boolean);
-    if (!items.length) return;
-    items = sortItems(items, wl.sort || "custom", wl.films);
-    rows += buildRow(wl.name, items, items.length + " films");
-  });
 
   // Wishlist
   if (wishlistList.length) {
