@@ -34,6 +34,14 @@ function miniStars(v) {
   return h + '</div>';
 }
 
+function toggleWatched(uid) {
+  var it = state.library[uid];
+  if (!it) return;
+  it.watched = !it.watched;
+  saveFilm(uid);
+  render();
+}
+
 function toast(msg, type) {
   var ic = type === "ok"
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>'
@@ -95,7 +103,7 @@ function initRowArrows() {
   });
 }
 
-function cardHTML(it, draggable) {
+function cardHTML(it, draggable, watchedToggle) {
   var labelsHtml = "";
   if (it.labels && it.labels.length) {
     labelsHtml = '<div class="card-labels">';
@@ -108,12 +116,18 @@ function cardHTML(it, draggable) {
   var badge = "";
   if (it.status === "wishlist") badge = '<div class="badge-wishlist">WISHLIST</div>';
 
+  var watchedBtn = "";
+  if (watchedToggle) {
+    watchedBtn = '<button class="card-watched-btn' + (it.watched ? " checked" : "") + '" onclick="event.stopPropagation();toggleWatched(\'' + esc(it.uid) + '\')" title="' + (it.watched ? "Gezien — klik om te resetten" : "Markeer als gezien") + '">'
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>';
+  }
+
   var img = it.poster
     ? '<img src="' + poster(it.poster, "w300") + '" alt="' + esc(it.title) + '" loading="lazy">'
     : '<div class="card-noposter"><div class="np-title">' + esc(it.title) + '</div><div class="np-year">' + esc(it.year) + '</div></div>';
 
-  return '<div class="card' + (draggable ? ' card-drag' : '') + '" onclick="openDetail(\'' + esc(it.uid) + '\')"' + (draggable ? ' draggable="true" data-uid="' + esc(it.uid) + '"' : '') + '>'
-    + '<div class="card-poster">' + img + labelsHtml + badge + '</div>'
+  return '<div class="card' + (draggable ? ' card-drag' : '') + (watchedToggle && it.watched ? ' card-watched' : '') + '" onclick="openDetail(\'' + esc(it.uid) + '\')"' + (draggable ? ' draggable="true" data-uid="' + esc(it.uid) + '"' : '') + '>'
+    + '<div class="card-poster">' + img + labelsHtml + badge + watchedBtn + '</div>'
     + '<div class="card-foot"><div class="cf-title">' + esc(it.title) + '</div>' + miniStars(it.myRating) + '</div></div>';
 }
 
@@ -130,7 +144,7 @@ function buildRow(title, items, countLabel, labelId, onclick, opts) {
   }
   var h = '<div class="row"><div class="row-head"><h2>' + esc(title) + '</h2>' + countHtml + (opts.sortHtml || "") + '</div>';
   h += '<div class="row-body"><div class="row-scroll"' + (opts.dragScope ? ' data-drag-scope="' + esc(opts.dragScope) + '"' : '') + '>';
-  items.forEach(function (it) { h += cardHTML(it, !!opts.dragScope); });
+  items.forEach(function (it) { h += cardHTML(it, !!opts.dragScope, !!opts.watchedToggle); });
   h += '</div><button class="row-arrow left">' + arrowSvgL + '</button><button class="row-arrow right">' + arrowSvgR + '</button></div></div>';
   return h;
 }

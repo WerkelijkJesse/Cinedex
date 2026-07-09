@@ -163,7 +163,9 @@ function renderHome() {
 		  }).filter(Boolean);
 		  if (!items.length) return;
       items = sortItems(items, wl.sort || "custom", wl.films);
-      rows += buildRow(wl.name, items, items.length + " films");
+      items = items.filter(function (it) { return !it.watched; });
+      if (!items.length) return;
+      rows += buildRow(wl.name, items, items.length + " nog te kijken", null, null, { watchedToggle: true });
     }
   });
 
@@ -356,6 +358,13 @@ function renderWishlistView() {
 }
 
 /* WATCHLISTS */
+var _wlExpanded = {};
+
+function toggleWlCollapse(id) {
+  _wlExpanded[id] = !_wlExpanded[id];
+  renderWatchlists();
+}
+
 function renderWatchlists() {
   var wrap = document.getElementById("wlContent");
   var wls = state.watchlists || [];
@@ -371,19 +380,24 @@ function renderWatchlists() {
     var films = (wl.films || []).map(function (uid) { return state.library[uid]; }).filter(Boolean);
     films = sortItems(films, wl.sort || "custom", wl.films);
     var ro = isReadonly();
+    var todo = films.filter(function (f) { return !f.watched; }).length;
+    var expanded = !!_wlExpanded[wl.id];
     h += '<div class="wl-section">'
-      + '<div class="wl-header">'
+      + '<div class="wl-header wl-header-toggle" onclick="toggleWlCollapse(\'' + esc(wl.id) + '\')">'
+      + '<svg class="wl-chevron' + (expanded ? ' open' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 6 6 6-6 6"/></svg>'
       + '<div class="wl-dot" style="background:' + wl.color + '"></div>'
       + '<h2>' + esc(wl.name) + '</h2>'
-      + '<span class="count">' + films.length + ' films</span>'
-      + (ro ? "" : sortSelectHtml("watchlist", wl.id, wl.sort))
+      + '<span class="count">' + films.length + ' films' + (films.length ? ' · ' + todo + ' nog te kijken' : '') + '</span>'
+      + (!ro && expanded ? sortSelectHtml("watchlist", wl.id, wl.sort) : "")
       + '</div>';
-    if (films.length) {
-      h += '<div class="grid"' + (ro ? "" : ' data-drag-scope="watchlist:' + esc(wl.id) + '"') + ' style="padding:0 0 32px">';
-      films.forEach(function (f) { h += cardHTML(f, !ro); });
-      h += '</div>';
-    } else {
-      h += '<div style="color:var(--muted);padding:16px 0 32px;font-size:14px">Nog geen films in deze watchlist. Voeg films toe via de filmdetails.</div>';
+    if (expanded) {
+      if (films.length) {
+        h += '<div class="grid"' + (ro ? "" : ' data-drag-scope="watchlist:' + esc(wl.id) + '"') + ' style="padding:0 0 32px">';
+        films.forEach(function (f) { h += cardHTML(f, !ro, true); });
+        h += '</div>';
+      } else {
+        h += '<div style="color:var(--muted);padding:16px 0 32px;font-size:14px">Nog geen films in deze watchlist. Voeg films toe via de filmdetails.</div>';
+      }
     }
     h += '</div>';
   });
